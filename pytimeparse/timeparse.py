@@ -53,6 +53,10 @@ DAYCLOCK = (
 OPT = lambda x: r"(?:{x})?".format(x=x)
 OPTSEP = lambda x: r"(?:{x}\s*(?:{SEPARATORS}\s*)?)?".format(x=x, SEPARATORS=SEPARATORS)
 
+_HOURCLOCK_WITH_PREFIXES = r"{WEEKS}\s*{DAYS}\s*{HOURCLOCK}".format(
+    WEEKS=OPTSEP(WEEKS), DAYS=OPTSEP(DAYS), HOURCLOCK=HOURCLOCK
+)
+
 TIMEFORMATS = [
     r"{WEEKS}\s*{DAYS}\s*{HOURS}\s*{MINS}\s*{SECS}".format(
         # YEARS=OPTSEP(YEARS),
@@ -64,9 +68,7 @@ TIMEFORMATS = [
         SECS=OPT(SECS),
     ),
     r"{MINCLOCK}".format(MINCLOCK=MINCLOCK),
-    r"{WEEKS}\s*{DAYS}\s*{HOURCLOCK}".format(
-        WEEKS=OPTSEP(WEEKS), DAYS=OPTSEP(DAYS), HOURCLOCK=HOURCLOCK
-    ),
+    _HOURCLOCK_WITH_PREFIXES,
     r"{DAYCLOCK}".format(DAYCLOCK=DAYCLOCK),
     r"{SECCLOCK}".format(SECCLOCK=SECCLOCK),
     # r'{YEARS}'.format(
@@ -79,6 +81,13 @@ COMPILED_SIGN = re.compile(r"\s*" + SIGN + r"\s*(?P<unsigned>.*)$", re.S)
 COMPILED_TIMEFORMATS = [
     re.compile(r"\s*" + timefmt + r"\s*$", re.I) for timefmt in TIMEFORMATS
 ]
+
+_CLOCK_FIELD_LIMITS = {
+    MINCLOCK: {"secs": 60},
+    _HOURCLOCK_WITH_PREFIXES: {"mins": 60, "secs": 60},
+    DAYCLOCK: {"hours": 24, "mins": 60, "secs": 60},
+    SECCLOCK: {"secs": 60},
+}
 
 MULTIPLIERS = dict(
     [
@@ -165,13 +174,19 @@ def timeparse(sval: str, granularity: str = "seconds") -> Optional[Union[int, fl
     assert match is not None
     sign = -1 if match.groupdict()["sign"] == "-" else 1
     sval = match.groupdict()["unsigned"]
-    for timefmt in COMPILED_TIMEFORMATS:
-        match = timefmt.match(sval)
+    for timefmt, compiled in zip(TIMEFORMATS, COMPILED_TIMEFORMATS):
+        match = compiled.match(sval)
         if match and match.group(0).strip():
             mdict = match.groupdict()
-            if granularity == "minutes":
-                mdict = _interpret_as_minutes(sval, mdict)
             try:
+                # Validate the clock fields before reinterpreting the two-field form.
+                # Use the whole part so fractional seconds cannot round up here.
+                for field, limit in _CLOCK_FIELD_LIMITS.get(timefmt, {}).items():
+                    value = mdict.get(field)
+                    if value is not None and int(value.partition(".")[0]) >= limit:
+                        return None
+                if granularity == "minutes":
+                    mdict = _interpret_as_minutes(sval, mdict)
                 # if all of the fields are integer numbers
                 if all(v.isdigit() for v in list(mdict.values()) if v):
                     return sign * sum(

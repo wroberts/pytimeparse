@@ -63,6 +63,11 @@ expressions like the following:
 - ``5.6 week``
 - ``5.6 weeks``
 
+In clock forms, minutes and seconds following a colon must be below 60,
+including seconds with an omitted leading field (such as ``:22``).
+The hours field in a four-field day clock must be below 24. These limits
+do not apply to explicitly named units, such as ``90m``.
+
 It returns the time as a number of seconds (an integer value if
 possible, otherwise a floating-point number)::
 
