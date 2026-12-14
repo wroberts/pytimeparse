@@ -51,6 +51,12 @@ class TestTimeparse(unittest.TestCase):
             with self.subTest(value=value):
                 self.assertIsNone(timeparse.timeparse(value))
 
+    def test_malformed_numbers_return_none(self):
+        """Malformed numbers return None instead of raising (#15)."""
+        for value in [". day", "1.2.3 days", ". h"]:
+            with self.subTest(value=value):
+                self.assertIsNone(timeparse.timeparse(value))
+
     def test_hrs(self):
         """Test parsing hours."""
         self.assertEqual(re.match(timeparse.HOURS, "32h").groupdict(), {"hours": "32"})
@@ -234,6 +240,12 @@ class TestTimeparse(unittest.TestCase):
         self.assertEqual(timeparse.timeparse("0:02", granularity="seconds"), 2)
         self.assertEqual(timeparse.timeparse("+0:02", granularity="seconds"), 2)
         self.assertEqual(timeparse.timeparse("-0:02", granularity="seconds"), -2)
+
+    def test_timeparse_granularity_5(self):
+        """Check that minute-level granularity leaves bare seconds alone."""
+        self.assertEqual(timeparse.timeparse(":13", granularity="minutes"), 13)
+        self.assertEqual(timeparse.timeparse("+:13", granularity="minutes"), 13)
+        self.assertEqual(timeparse.timeparse("-:13", granularity="minutes"), -13)
 
     def test_timeparse_11(self):
         """timeparse test case 11."""
