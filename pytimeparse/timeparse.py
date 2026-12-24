@@ -203,14 +203,14 @@ def timeparse(sval: str, granularity: str = "seconds") -> Optional[Union[int, fl
                         + (int(mdict["secs"], 10) if mdict["secs"] else 0)
                     )
                 else:
-                    # SECS is a float, we will return a float
-                    return sign * sum(
+                    # Sum decimal components before the final float conversion.
+                    return sign * float(sum(
                         [
-                            MULTIPLIERS[k] * float(v)
+                            MULTIPLIERS[k] * Decimal(v)
                             for (k, v) in list(mdict.items())
                             if v is not None
                         ]
-                    )
+                    ))
             except (ValueError, InvalidOperation):
                 # Malformed number string (e.g. '1.2.3', '.') — skip to
                 # the next time format pattern per documented behavior.
