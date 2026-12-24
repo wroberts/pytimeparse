@@ -81,6 +81,23 @@ A number of seconds can be converted back into a string using the
     >>> str(datetime.timedelta(seconds=138016))
     '1 day, 14:20:16'
 
+Ambiguous clock expressions
+---------------------------
+
+A two-field clock expression uses minutes and seconds by default. Pass
+``granularity='minutes'`` to interpret the same expression as hours and
+minutes::
+
+    >>> parse('1:30')
+    90
+    >>> parse('1:30', granularity='minutes')
+    5400
+
+The result is still measured in seconds. Explicit units are unchanged::
+
+    >>> parse('1m30s', granularity='minutes')
+    90
+
 Future work
 -----------
 

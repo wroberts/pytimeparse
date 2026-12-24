@@ -98,7 +98,7 @@ def _interpret_as_minutes(
 ) -> dict[str, Optional[str]]:
     """
     Times like "1:22" are ambiguous; do they represent minutes and seconds
-    or hours and minutes?  By default, timeparse assumes the latter.  Call
+    or hours and minutes?  By default, timeparse assumes the former.  Call
     this function after parsing out a dictionary to change that assumption.
 
     >>> import pprint
